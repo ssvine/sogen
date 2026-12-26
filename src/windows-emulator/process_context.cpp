@@ -692,6 +692,7 @@ namespace sogen
         desktop_win.style = WS_POPUP | WS_VISIBLE | WS_CLIPSIBLINGS | WS_CLIPCHILDREN;
         desktop_win.width = static_cast<int32_t>(this->display_width);
         desktop_win.height = static_cast<int32_t>(this->display_height);
+        desktop_win.unicode_proc = true;
         const auto desktop_class = allocate_user_class(win_emu.memory, desktop_win.class_name);
         desktop_win.guest.access([&](USER_WINDOW& window) {
             window.hWnd = wh.bits;
@@ -704,6 +705,10 @@ namespace sogen
             window.windowBand = 1; // ZBID_DESKTOP
             window.dpiContext = USER_DEFAULT_WINDOW_DPI_CONTEXT;
             window.processId = this->process_id;
+            if (!desktop_win.unicode_proc)
+            {
+                window.bFlags |= USER_WINDOW_ANSI_WINDOW_PROC;
+            }
         });
 
         // Seed the shared foreground window with the desktop so the guest's client-side GetForegroundWindow

@@ -211,6 +211,29 @@ namespace sogen
             }
         }
 
+        void set_missing_window_procs(process_context& process)
+        {
+            constexpr auto k_client_pfn_desktop_wndproc_index = 3;
+
+            if (auto* desktop_win = process.windows.get(process.default_desktop_window_handle))
+            {
+                process.user_handles.get_server_info().access([&](const USER_SERVERINFO& server_info) {
+                    if (desktop_win->unicode_proc)
+                    {
+                        desktop_win->wnd_proc = server_info.apfnClientW[k_client_pfn_desktop_wndproc_index];
+                    }
+                    else
+                    {
+                        desktop_win->wnd_proc = server_info.apfnClientA[k_client_pfn_desktop_wndproc_index];
+                    }
+                });
+
+                desktop_win->guest.access([&](USER_WINDOW& window) { //
+                    window.lpfnWndProc = desktop_win->wnd_proc;
+                });
+            }
+        }
+
         bool try_copy_client_pfn_arrays(memory_interface& memory, process_context& process, const client_pfn_arrays arrays)
         {
             if (arrays.ansi == 0 || arrays.wide == 0 || arrays.worker == 0)
@@ -234,6 +257,8 @@ namespace sogen
             seed_system_class_atoms(process);
 
             refresh_dispatch_client_message(process);
+            set_missing_window_procs(process);
+
             return true;
         }
 
